@@ -4,6 +4,24 @@ All notable changes to official Acorn packages and showcase examples in `bitmunk
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and each package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) independently with `<pkg>-v<X.Y.Z>` Git tags.
 
+## [bm_web_game-v0.1.0] - 2026-12-27
+
+### Added
+
+- Extracted arcade game helpers into a dedicated `bm_web_game` `0.1.0` package built on `bm_web_kit` `0.6.0`:
+  - `src/lib.bm` (`game_version`), `src/game.bm` (`RngStep`, `rng_seed_from_day`, `rng_next`, `@verified clamp_coord`, `@verified manhattan_dist`, `@verified verify_arcade_score`), `src/leaderboard.bm` (`sanitize_handle`, `issue_run_ticket`, `verify_run_ticket`, `record_ranked_score`, `top_ranked_scores`, `clear_scores`), and `src/ui.bm` (`arcade_shell_css`, `arcade_hud_stat`, `arcade_canvas_stage`, `arcade_touch_dpad`).
+- Updated `examples/vibe_game` to depend on `bm_web_game` (with explicit transitive capability grant to `bm_web_kit`), re-locked all 6 showcase examples, and added `bm_web_game` to `Makefile` and CI.
+
+## [bm_web_kit-v0.6.0] - 2026-12-27
+
+### Removed
+
+- Removed `packages/bm_web_kit/src/game.bm` (moved to `bm_web_game`).
+
+### Changed
+
+- Bumped `packages/bm_web_kit/acorn.bm` and `kit_version()` in `packages/bm_web_kit/src/lib.bm` to `0.6.0` (`fb5c5bc043451c7bf59bb980e94300d8f166b46c8388429ac52f23679671e9cd`).
+
 ## [bm_web_kit-v0.5.1] - 2026-12-27
 
 ### Changed

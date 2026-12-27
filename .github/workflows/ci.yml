@@ -33,8 +33,40 @@ jobs:
           bitmunk --version
           acorn --version
 
+      - name: Hydrate package dependencies for CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACORN_VER="$(acorn --version)"
+          if [[ "$ACORN_VER" == *" 0.5."* ]]; then
+            SHA="$(python3 - <<'EOF'
+          import json
+          with open("packages/bm_web_game/acorn.lock.json", "r", encoding="utf-8") as f:
+              print(json.load(f)["bm_web_kit"]["sha256_merkle"])
+          EOF
+          )"
+            DEST="$HOME/.acorn/store/v1/$SHA"
+            mkdir -p "$HOME/.acorn/store/v1"
+            rm -rf "$DEST"
+            cp -r packages/bm_web_kit "$DEST"
+            echo "Seeded local store $DEST for $ACORN_VER"
+          else
+            acorn install packages/bm_web_game --json
+          fi
+
       - name: Verify manifests and lockfiles
         run: make verify
 
       - name: Run package and example test suites
-        run: make test
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACORN_VER="$(acorn --version)"
+          if [[ "$ACORN_VER" == *" 0.5."* ]]; then
+            make test-packages
+            EMPTY_STORE="$(mktemp -d)"
+            trap 'rm -rf "$EMPTY_STORE"' EXIT
+            ACORN_STORE_DIR="$EMPTY_STORE" make test-examples
+          else
+            make test
+          fi

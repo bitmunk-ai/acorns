@@ -1,0 +1,79 @@
+module ui uses {}
+
+@intent("Build dark arcade CSS extending bm_web_kit vibe_shell_css with stage, HUD, overlay, and D-pad styles")
+pub fn arcade_shell_css(accent_hex: Str) -> Str {
+    let sb = StrBuf.new();
+    sb.push(bm_web_kit.components.vibe_shell_css(accent_hex, true));
+    sb.push(".bm-arcade-stage{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bm-border);border-radius:14px;overflow:hidden;background:#020617;max-width:100%;}");
+    sb.push(".bm-arcade-stage canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated;}");
+    sb.push(".bm-arcade-hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:stretch;}");
+    sb.push(".bm-arcade-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.74);text-align:center;}");
+    sb.push(".bm-arcade-dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:6px;justify-content:center;touch-action:manipulation;}");
+    sb.push(".bm-arcade-dpad button{border:1px solid var(--bm-border);border-radius:10px;background:var(--bm-surface);color:var(--bm-ink);font-size:18px;font-weight:700;cursor:pointer;}");
+    sb.push(".bm-arcade-dpad .is-up{grid-column:2;grid-row:1;}.bm-arcade-dpad .is-left{grid-column:1;grid-row:2;}.bm-arcade-dpad .is-right{grid-column:3;grid-row:2;}.bm-arcade-dpad .is-down{grid-column:2;grid-row:3;}");
+    return sb.finish();
+}
+
+@intent("Render an escaped arcade HUD stat cell using bm_web_kit badge and typography primitives")
+pub fn arcade_hud_stat(label: Str, value: Str, tone: Str) -> Str {
+    let sb = StrBuf.new();
+    sb.push("<div class=\"bm-card bm-arcade-hud-item\">");
+    sb.push(bm_web_kit.components.ui_badge(label, tone));
+    sb.push("<div class=\"bm-stat-val\">");
+    sb.push(bm_web_kit.html.escape_html(value));
+    sb.push("</div></div>");
+    return sb.finish();
+}
+
+@intent("Render an arcade canvas container with escaped attributes and overlay slot")
+pub fn arcade_canvas_stage(canvas_id: Str, width: Int, height: Int, overlay_html: Str) -> Str {
+    let safe_id = bm_web_kit.html.escape_attr(canvas_id);
+    let w = if width < 1 { 320 } else { width };
+    let h = if height < 1 { 240 } else { height };
+    let sb = StrBuf.new();
+    sb.push("<div class=\"bm-arcade-stage\"><canvas id=\"");
+    sb.push(safe_id);
+    sb.push("\" width=\"");
+    sb.push(Str.from_int(w));
+    sb.push("\" height=\"");
+    sb.push(Str.from_int(h));
+    sb.push("\"></canvas><div class=\"bm-arcade-overlay\">");
+    sb.push(overlay_html);
+    sb.push("</div></div>");
+    return sb.finish();
+}
+
+@intent("Render an accessible 4-way touch D-pad control group for mobile arcade play")
+pub fn arcade_touch_dpad() -> Str {
+    let sb = StrBuf.new();
+    sb.push("<div class=\"bm-arcade-dpad\" role=\"group\" aria-label=\"Directional controls\">");
+    sb.push("<button type=\"button\" class=\"is-up\" data-dir=\"up\" aria-label=\"Move up\">&#9650;</button>");
+    sb.push("<button type=\"button\" class=\"is-left\" data-dir=\"left\" aria-label=\"Move left\">&#9664;</button>");
+    sb.push("<button type=\"button\" class=\"is-right\" data-dir=\"right\" aria-label=\"Move right\">&#9654;</button>");
+    sb.push("<button type=\"button\" class=\"is-down\" data-dir=\"down\" aria-label=\"Move down\">&#9660;</button>");
+    sb.push("</div>");
+    return sb.finish();
+}
+
+test "arcade UI builders extend vibe_shell_css, escape XSS, and clamp dimensions" {
+    let css = arcade_shell_css("#ea580c");
+    assert(css.contains("--bm-accent:#ea580c"));
+    assert(css.contains(".bm-arcade-stage"));
+    assert(css.contains(".bm-arcade-hud"));
+    assert(css.contains(".bm-arcade-dpad"));
+    assert(css.contains(".bm-arcade-overlay"));
+    let stat = arcade_hud_stat("<Score>", "120<script>", "ok");
+    assert(stat.contains("&lt;Score&gt;"));
+    assert(stat.contains("120&lt;script&gt;"));
+    assert(stat.contains("is-ok"));
+    let stage = arcade_canvas_stage("g\"x", 0, -5, "<span>Ready</span>");
+    assert(stage.contains("id=\"g&quot;x\""));
+    assert(stage.contains("width=\"320\""));
+    assert(stage.contains("height=\"240\""));
+    assert(stage.contains("<span>Ready</span>"));
+    let dpad = arcade_touch_dpad();
+    assert(dpad.contains("data-dir=\"up\""));
+    assert(dpad.contains("data-dir=\"left\""));
+    assert(dpad.contains("data-dir=\"right\""));
+    assert(dpad.contains("data-dir=\"down\""));
+}

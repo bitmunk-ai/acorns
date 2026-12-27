@@ -1,0 +1,10 @@
+module lib uses {}
+
+@intent("Return package version label composing bm_web_game with its bm_web_kit runtime version")
+pub fn game_version() -> Str {
+    return "bm_web_game/0.1.0+" + bm_web_kit.lib.kit_version();
+}
+
+test "game_version composes bm_web_game and bm_web_kit versions" {
+    assert_eq(game_version(), "bm_web_game/0.1.0+bm_web_kit/0.6.0");
+}

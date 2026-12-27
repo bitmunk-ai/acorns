@@ -1,0 +1,95 @@
+module leaderboard uses { cache, crypto, fs, secret.expose }
+
+@intent("Return true if an ASCII byte is safe inside a player handle")
+fn is_handle_byte(b: Int) -> Bool {
+    if b >= 48 && b <= 57 {
+        return true;
+    }
+    if b >= 65 && b <= 90 {
+        return true;
+    }
+    if b >= 97 && b <= 122 {
+        return true;
+    }
+    return b == 45 || b == 95;
+}
+
+@intent("Filter a raw player handle to ASCII alphanumeric, dash, and underscore up to max_len")
+pub fn sanitize_handle(raw: Str, fallback: Str, max_len: Int) -> Str {
+    if max_len <= 0 {
+        return fallback;
+    }
+    let trimmed = raw.trim();
+    let bs = Bytes.from_str(trimmed);
+    let sb = StrBuf.new();
+    var i = 0;
+    var kept = 0;
+    while i < bs.len() && kept < max_len {
+        let b = bs.byte_at(i).unwrap_or(-1);
+        if is_handle_byte(b) {
+            sb.push(trimmed.slice(i, i + 1));
+            kept = kept + 1;
+        }
+        i = i + 1;
+    }
+    let out = sb.finish();
+    return if out == "" { fallback } else { out };
+}
+
+@intent("Issue a Secret<Str> HMAC-signed run ticket binding a sanitized player handle and day seed")
+pub fn issue_run_ticket(secret: Secret<Str>, player: Str, day_seed: Int, exp_sec: Int) -> Secret<Str> {
+    let clean_player = sanitize_handle(player, "player", 24);
+    let subject = clean_player + "#" + Str.from_int(day_seed);
+    return bm_web_kit.auth.sign_session(secret, subject, exp_sec);
+}
+
+@intent("Verify a Secret<Str> run ticket and return the bound player#day_seed subject if valid and unexpired")
+pub fn verify_run_ticket(secret: Secret<Str>, ticket: Secret<Str>, now_sec: Int) -> Option<Str> {
+    return bm_web_kit.auth.verify_session(secret, ticket, now_sec);
+}
+
+@intent("Persist a ranked score JSON payload into the bm_web_kit concurrent store")
+pub fn record_ranked_score(table: Str, entry_id: Str, score: Int, payload_json: Str) {
+    bm_web_kit.store.store_ranked_put(table, entry_id, score, payload_json);
+}
+
+@intent("Fetch top ranked score payloads ordered descending by score")
+pub fn top_ranked_scores(table: Str, max_items: Int) -> List<Str> {
+    return bm_web_kit.store.store_ranked_top(table, max_items);
+}
+
+@intent("Clear all ranked entries from a leaderboard table")
+pub fn clear_scores(table: Str) {
+    bm_web_kit.store.store_clear(table);
+}
+
+test "sanitize_handle filters unsafe bytes, enforces max_len, and uses fallback" {
+    assert_eq(sanitize_handle("  Fox_99-Pro! ", "guest", 12), "Fox_99-Pro");
+    assert_eq(sanitize_handle("abcdef123456", "guest", 6), "abcdef");
+    assert_eq(sanitize_handle("!!!<>", "guest", 10), "guest");
+    assert_eq(sanitize_handle("hero", "guest", 0), "guest");
+}
+
+test "run tickets sign, verify, reject tampering, and enforce expiry" {
+    let key = Secret.new("unit-test-game-ticket-key");
+    let ticket = issue_run_ticket(key, "Mossy Owl!", 4242, 2000);
+    assert_eq(verify_run_ticket(key, ticket, 1500).unwrap_or(""), "MossyOwl#4242");
+    assert(verify_run_ticket(key, ticket, 2500).is_none());
+    assert(verify_run_ticket(key, Secret.new("forged#4242|2000.deadbeef"), 1500).is_none());
+    let wrong_key = Secret.new("other-key");
+    assert(verify_run_ticket(wrong_key, ticket, 1500).is_none());
+}
+
+test "ranked leaderboard records, orders descending, caps, and clears" {
+    let tbl = "bm_web_game_unit_lb";
+    clear_scores(tbl);
+    record_ranked_score(tbl, "r1", 120, "{\"player\":\"hazel\",\"score\":120}");
+    record_ranked_score(tbl, "r2", 480, "{\"player\":\"mossy\",\"score\":480}");
+    record_ranked_score(tbl, "r3", 300, "{\"player\":\"bramble\",\"score\":300}");
+    let top2 = top_ranked_scores(tbl, 2);
+    assert_eq(top2.len(), 2);
+    assert(top2[0].contains("mossy"));
+    assert(top2[1].contains("bramble"));
+    clear_scores(tbl);
+    assert_eq(top_ranked_scores(tbl, 5).len(), 0);
+}

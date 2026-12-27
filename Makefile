@@ -1,6 +1,6 @@
 ACORN ?= acorn
 
-PACKAGES := bm_base64 bm_json bm_nb3 bm_odm bm_web_kit
+PACKAGES := bm_base64 bm_json bm_nb3 bm_odm bm_web_kit bm_web_game
 EXAMPLES := web_primitives_poc firestore_odm_service vibe_tracker vibe_crm vibe_saas vibe_game
 
 .PHONY: verify test test-packages test-examples
