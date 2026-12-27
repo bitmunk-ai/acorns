@@ -67,6 +67,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          acorn install "packages/${{ steps.meta.outputs.package }}" --json
           acorn verify "packages/${{ steps.meta.outputs.package }}" --json
           acorn test "packages/${{ steps.meta.outputs.package }}" --json
 
