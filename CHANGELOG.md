@@ -4,6 +4,14 @@ All notable changes to official Acorn packages and showcase examples in `bitmunk
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and each package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) independently with `<pkg>-v<X.Y.Z>` Git tags.
 
+## [bm_web_kit-v0.5.1] - 2026-12-27
+
+### Changed
+
+- Decoupled `bm_web_kit` from Bitmunk compiler version numbers: changed `X-Powered-By` response header from `Bitmunk/0.5.0` to `Bitmunk` in `packages/bm_web_kit/src/http.bm` and updated its inline test assertion.
+- Bumped `packages/bm_web_kit/acorn.bm` and `kit_version()` in `packages/bm_web_kit/src/lib.bm` to `0.5.1` (`8452fcb2b5db9d93f35456caaed816de18de3f21f35e76ae3ba80bc616df1730`).
+- Re-locked all 6 showcase examples under `examples/` to the new `bm_web_kit` `0.5.1` SHA-256 Merkle hash.
+
 ## [v0.5.0] - 2026-12-27
 
 ### Added
