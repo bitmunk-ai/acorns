@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-test:
+    name: Verify & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install prebuilt Bitmunk toolchain
+        shell: bash
+        run: |
+          curl -fsSL https://github.com/bitmunk-ai/bitmunk/releases/latest/download/install.sh | sh
+          echo "$HOME/.bitmunk/bin" >> "$GITHUB_PATH"
+
+      - name: Print toolchain versions
+        run: |
+          bitmunk --version
+          acorn --version
+
+      - name: Verify manifests and lockfiles
+        run: make verify
+
+      - name: Run package and example test suites
+        run: make test

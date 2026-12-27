@@ -1,0 +1,83 @@
+name: Publish Acorn Package
+
+on:
+  push:
+    tags:
+      - "*-v*"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package directory name under packages/ (e.g. bm_web_kit)"
+        required: true
+        type: string
+      tag:
+        description: "Git tag to publish (e.g. bm_web_kit-v0.5.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to Acorn Registry
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install prebuilt Bitmunk toolchain
+        shell: bash
+        run: |
+          curl -fsSL https://github.com/bitmunk-ai/bitmunk/releases/latest/download/install.sh | sh
+          echo "$HOME/.bitmunk/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve package and tag
+        id: meta
+        shell: bash
+        env:
+          INPUT_PACKAGE: ${{ inputs.package }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_TAG" ] && [ -n "$INPUT_PACKAGE" ]; then
+            TAG="$INPUT_TAG"
+            PKG="$INPUT_PACKAGE"
+          else
+            TAG="$REF_NAME"
+            PKG="${TAG%-v*}"
+          fi
+          VER="${TAG#${PKG}-v}"
+          if [ ! -d "packages/$PKG" ]; then
+            echo "Unknown package directory: packages/$PKG" >&2
+            exit 1
+          fi
+          MANIFEST_VER="$(sed -n 's/^[[:space:]]*version:[[:space:]]*"\([^"]*\)".*/\1/p' "packages/$PKG/acorn.bm" | head -n1)"
+          if [ "$VER" != "$MANIFEST_VER" ]; then
+            echo "Tag version ($VER) does not match packages/$PKG/acorn.bm ($MANIFEST_VER)" >&2
+            exit 1
+          fi
+          echo "package=$PKG" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Verify and test package
+        shell: bash
+        run: |
+          set -euo pipefail
+          acorn verify "packages/${{ steps.meta.outputs.package }}" --json
+          acorn test "packages/${{ steps.meta.outputs.package }}" --json
+
+      - name: Publish package to registry
+        shell: bash
+        env:
+          ACORN_PUBLISH_TOKEN: ${{ secrets.ACORN_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          acorn publish "packages/${{ steps.meta.outputs.package }}" \
+            --repo "https://github.com/${{ github.repository }}" \
+            --tag "${{ steps.meta.outputs.tag }}" \
+            --subdir "packages/${{ steps.meta.outputs.package }}" \
+            --json
