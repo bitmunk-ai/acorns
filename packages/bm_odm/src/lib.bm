@@ -1,10 +1,255 @@
 module bm_odm.lib uses { cache, clock, env, fs, net, rand, secret.expose }
 
 @intent("Return package version label for bm_odm")
-pub fn odm_version() -> Str {
-    return "bm_odm/0.2.0";
+pub fn odm_version() -> Str { return "bm_odm/0.3.0"; }
+
+@intent("Return package version label for bm_odm")
+pub fn version() -> Str { return odm_version(); }
+
+@desc("Database handle alias for self.types.OdmDb")
+pub type Db = self.types.OdmDb;
+@desc("Transaction handle alias for self.types.OdmTx")
+pub type Tx = self.types.OdmTx;
+@desc("Heterogeneous write alias for self.types.OdmWrite")
+pub type Write = self.types.OdmWrite;
+@desc("Bounded query alias for self.types.OdmQuery")
+pub type Query = self.types.OdmQuery;
+@desc("Filter predicate alias for self.types.OdmFilter")
+pub type Filter = self.types.OdmFilter;
+@desc("Sort clause alias for self.types.OdmOrder")
+pub type Order = self.types.OdmOrder;
+@desc("Field transform alias for self.types.OdmTransform")
+pub type Transform = self.types.OdmTransform;
+@desc("Composite index alias for self.types.OdmIndex")
+pub type Index = self.types.OdmIndex;
+@desc("Error category alias for self.types.OdmErrKind")
+pub type ErrKind = self.types.OdmErrKind;
+@desc("Backend transport alias for self.types.OdmBackend")
+pub type Backend = self.types.OdmBackend;
+@desc("Query dialect alias for self.types.OdmDialect")
+pub type Dialect = self.types.OdmDialect;
+@desc("Sort direction alias for self.types.OdmDir")
+pub type Dir = self.types.OdmDir;
+
+@intent("Discover database handle from env vars, applet config, or GCP Metadata ADC")
+pub fn from_env(fallback_database_id: Str) -> Result<self.types.OdmDb, Str> { return self.env_auth.odm_from_env(fallback_database_id); }
+
+@intent("Create an isolated zero-capability in-memory database handle")
+pub fn memory(database_id: Str, test_namespace: Str) -> self.types.OdmDb { return self.env_auth.odm_memory(database_id, test_namespace); }
+
+@intent("Create an in-memory database handle with explicit dialect and index enforcement")
+pub fn memory_with_dialect(database_id: Str, test_namespace: Str, dialect: self.types.OdmDialect, strict_indexes: Bool) -> self.types.OdmDb { return self.env_auth.odm_memory_with_dialect(database_id, test_namespace, dialect, strict_indexes); }
+
+@intent("Create a local Firestore Emulator database handle over plain HTTP")
+pub fn emulator(host_port: Str, project_id: Str, database_id: Str) -> self.types.OdmDb { return self.env_auth.odm_emulator(host_port, project_id, database_id); }
+
+@intent("Connect to a named GCP Firestore database using ambient Metadata ADC")
+pub fn gcp_named(project_id: Str, database_id: Str) -> self.types.OdmDb { return self.env_auth.odm_gcp_named(project_id, database_id); }
+
+@intent("Connect to a named GCP Firestore database with an explicit Secret bearer token")
+pub fn gcp_with_token(project_id: Str, database_id: Str, token: Secret<Str>) -> self.types.OdmDb { return self.env_auth.odm_gcp_with_token(project_id, database_id, token); }
+
+@intent("Resolve a database handle from explicit environment inputs and optional applet file")
+pub fn resolve_env_config(
+    backend_env: Option<Str>, ns_env: Option<Str>, emu_env: Option<Str>, db_env: Option<Str>, proj_env: Option<Str>,
+    api_host_env: Option<Str>, token_env: Option<Str>, applet_path: Str, fallback_db_id: Str, allow_metadata: Bool,
+) -> Result<self.types.OdmDb, Str> {
+    return self.env_auth.odm_resolve_env_config(
+        backend_env, ns_env, emu_env, db_env, proj_env,
+        api_host_env, token_env, applet_path, fallback_db_id, allow_metadata,
+    );
 }
 
-test "odm_version returns expected package version label" {
-    assert_eq(odm_version(), "bm_odm/0.2.0");
+@intent("Generate a fresh collision-resistant UUIDv4 DocId")
+pub fn new_id() -> self.types.DocId { return self.types.odm_new_id(); }
+
+@intent("Return current wall-clock Unix epoch timestamp in milliseconds")
+pub fn now_ms() -> self.types.TimestampMs { return self.types.odm_now_ms(); }
+
+@intent("Declare a root collection bound to model T capturing Json.schema<T>()")
+pub fn col<T>(name: self.types.DocId) -> self.types.OdmCol<T> { return self.types.odm_col<T>(name); }
+
+@intent("Declare a root collection bound to model T with explicit composite indexes")
+pub fn col_indexed<T>(name: self.types.DocId, indexes: List<self.types.OdmIndex>) -> self.types.OdmCol<T> { return self.types.odm_col_indexed<T>(name, indexes); }
+
+@intent("Declare a root collection bound to model T with wire hints and composite indexes")
+pub fn col_typed<T>(name: self.types.DocId, ts_fields_csv: Str, dec_fields_csv: Str, indexes: List<self.types.OdmIndex>) -> self.types.OdmCol<T> { return self.types.odm_col_typed<T>(name, ts_fields_csv, dec_fields_csv, indexes); }
+
+@intent("Declare a typed subcollection under a parent collection and parent DocId")
+pub fn subcol<P, C>(parent: self.types.OdmCol<P>, parent_id: self.types.DocId, child_name: self.types.DocId) -> self.types.OdmCol<C> { return self.types.odm_subcol<P, C>(parent, parent_id, child_name); }
+
+@intent("Declare a typed subcollection with wire hints and composite indexes")
+pub fn subcol_typed<P, C>(
+    parent: self.types.OdmCol<P>, parent_id: self.types.DocId, child_name: self.types.DocId,
+    ts_fields_csv: Str, dec_fields_csv: Str, indexes: List<self.types.OdmIndex>,
+) -> self.types.OdmCol<C> { return self.types.odm_subcol_typed<P, C>(parent, parent_id, child_name, ts_fields_csv, dec_fields_csv, indexes); }
+
+@intent("Return canonical E_ODM_* error code prefix for an error kind")
+pub fn err_prefix(kind: self.types.OdmErrKind) -> Str { return self.types.odm_err_prefix(kind); }
+
+@intent("Classify an error message string into an exhaustive OdmErrKind variant")
+pub fn classify_err(err: Str) -> self.types.OdmErrKind { return self.types.odm_classify_err(err); }
+
+@intent("Convert an ODM error string into a Typed RPC HttpResponse envelope")
+pub fn rpc_err(proc_name: Str, err: Str) -> HttpResponse { return self.types.odm_rpc_err(proc_name, err); }
+
+@intent("Join a collection path and document ID into canonical relative path")
+pub fn doc_path(col_path: Str, doc_id: Str) -> Str { return self.types.odm_doc_path(col_path, doc_id); }
+
+@intent("Fetch a single validated document by ID returning None when absent")
+pub fn get<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId) -> Result<Option<self.types.OdmDoc<T>>, Str> { return self.odm.odm_get<T>(db, col, id); }
+
+@intent("Fetch a single validated document by ID or fail with E_ODM_NOT_FOUND")
+pub fn get_required<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId) -> Result<self.types.OdmDoc<T>, Str> { return self.odm.odm_get_required<T>(db, col, id); }
+
+@intent("Batch-fetch multiple IDs preserving caller order and found docs")
+pub fn get_many<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, ids: List<self.types.DocId>) -> Result<List<self.types.OdmDoc<T>>, Str> { return self.odm.odm_get_many<T>(db, col, ids); }
+
+@intent("Batch-fetch multiple IDs into a Map keyed by DocId")
+pub fn get_many_map<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, ids: List<self.types.DocId>) -> Result<Map<Str, self.types.OdmDoc<T>>, Str> { return self.odm.odm_get_many_map<T>(db, col, ids); }
+
+@intent("Insert a new validated document failing if id already exists")
+pub fn create<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId, data: T) -> Result<self.types.OdmDoc<T>, Str> { return self.odm.odm_create<T>(db, col, id, data); }
+
+@intent("Create a new validated document with a generated UUIDv4 DocId")
+pub fn add<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, data: T) -> Result<self.types.OdmDoc<T>, Str> { return self.odm.odm_add<T>(db, col, data); }
+
+@intent("Upsert a validated document at id")
+pub fn put<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId, data: T) -> Result<self.types.OdmDoc<T>, Str> { return self.odm.odm_put<T>(db, col, id, data); }
+
+@intent("Optimistic CAS replace conditioned on prev_update_token")
+pub fn put_cas<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId, prev_update_token: Str, next_data: T) -> Result<self.types.OdmDoc<T>, Str> { return self.odm.odm_put_cas<T>(db, col, id, prev_update_token, next_data); }
+
+@intent("Apply partial field transforms and validate T's where invariant")
+pub fn patch<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId, ops: List<self.types.OdmTransform>) -> Result<self.types.OdmDoc<T>, Str> { return self.odm.odm_patch<T>(db, col, id, ops); }
+
+@intent("Delete document at id returning true if it existed")
+pub fn delete<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, id: self.types.DocId) -> Result<Bool, Str> { return self.odm.odm_delete<T>(db, col, id); }
+
+@intent("Execute a validated bounded query returning a cursor-paginated page")
+pub fn query<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, q: self.types.OdmQuery) -> Result<self.types.OdmPage<T>, Str> { return self.odm.odm_query<T>(db, col, q); }
+
+@intent("Count matching documents via aggregation or Memory store")
+pub fn count<T>(db: self.types.OdmDb, col: self.types.OdmCol<T>, filters: List<self.types.OdmFilter>) -> Result<Int, Str> { return self.odm.odm_count<T>(db, col, filters); }
+
+@intent("Stage a type-checked create write for atomic batch or transaction commit")
+pub fn write_create<T>(col: self.types.OdmCol<T>, id: self.types.DocId, data: T) -> self.types.OdmWrite { return self.odm.odm_write_create<T>(col, id, data); }
+
+@intent("Stage a type-checked upsert put write for atomic batch or transaction commit")
+pub fn write_put<T>(col: self.types.OdmCol<T>, id: self.types.DocId, data: T) -> self.types.OdmWrite { return self.odm.odm_write_put<T>(col, id, data); }
+
+@intent("Stage a type-checked optimistic CAS put write conditioned on prev_token")
+pub fn write_put_cas<T>(col: self.types.OdmCol<T>, id: self.types.DocId, prev_token: Str, data: T) -> self.types.OdmWrite { return self.odm.odm_write_put_cas<T>(col, id, prev_token, data); }
+
+@intent("Stage a field-transform mutation write for atomic batch or transaction commit")
+pub fn write_transform<T>(col: self.types.OdmCol<T>, id: self.types.DocId, ops: List<self.types.OdmTransform>) -> self.types.OdmWrite { return self.odm.odm_write_transform<T>(col, id, ops); }
+
+@intent("Stage a delete write for atomic batch or transaction commit")
+pub fn write_delete<T>(col: self.types.OdmCol<T>, id: self.types.DocId) -> self.types.OdmWrite { return self.odm.odm_write_delete<T>(col, id); }
+
+@intent("Atomically commit heterogeneous writes in one batch")
+pub fn commit_writes(db: self.types.OdmDb, writes: List<self.types.OdmWrite>) -> Result<Unit, Str> { return self.odm.odm_commit_writes(db, writes); }
+
+@intent("Begin a serializable read-write transaction")
+pub fn tx_begin(db: self.types.OdmDb) -> Result<self.types.OdmTx, Str> { return self.odm.odm_tx_begin(db); }
+
+@intent("Idempotently roll back and release uncommitted transaction state")
+pub fn tx_cleanup(tx: self.types.OdmTx) -> Unit { self.odm.odm_tx_cleanup(tx); }
+
+@intent("Read a validated document inside transaction tx")
+pub fn tx_get<T>(tx: self.types.OdmTx, col: self.types.OdmCol<T>, id: self.types.DocId) -> Result<Option<self.types.OdmDoc<T>>, Str> { return self.odm.odm_tx_get<T>(tx, col, id); }
+
+@intent("Commit buffered heterogeneous writes atomically under tx")
+pub fn tx_commit(tx: self.types.OdmTx, writes: List<self.types.OdmWrite>) -> Result<Unit, Str> { return self.odm.odm_tx_commit(tx, writes); }
+
+@intent("Sample org struct for lib.bm wrapper tests")
+struct LibTestOrg { name: Str }
+
+@intent("Sample item struct for lib.bm wrapper tests")
+struct LibTestItem {
+    pub org_id: self.types.DocId,
+    pub title: Str,
+    pub qty: Int,
+    pub price: Decimal,
+    pub created_at_ms: self.types.TimestampMs,
+} where self.qty >= 0
+
+test "lib version, aliases, env constructors, and type helpers" {
+    assert_eq(odm_version(), "bm_odm/0.3.0");
+    assert_eq(version(), "bm_odm/0.3.0");
+    let db: Db = memory("test-db", "lib-ns");
+    let db_flex: Db = memory_with_dialect("flex-db", "lib-flex", .MongoFlexible, false);
+    assert(db.strict_indexes && !db_flex.strict_indexes);
+    let be: Backend = db.backend;
+    let dl: Dialect = db_flex.dialect;
+    let dr: Dir = .Desc;
+    assert(be == .Memory && dl == .MongoFlexible && dr == .Desc);
+    assert_eq(emulator("127.0.0.1:8080", "p1", "d1").project_id, "p1");
+    assert_eq(gcp_named("p2", "d2").database_id, "d2");
+    assert(gcp_with_token("p2", "d2", Secret.new("tok")).bearer_override.is_some());
+    assert(resolve_env_config(.Some("memory"), .Some("r_ns"), .None, .Some("r_db"), .None, .None, .None, "", "", false).is_ok());
+    match from_env("lib-fb") {
+        .Ok(env_db) => { assert(env_db.database_id != ""); },
+        .Err(env_err) => { assert(env_err.starts_with("E_ODM_")); },
+    }
+    assert(self.types.is_valid_doc_id(new_id()) && now_ms() >= 0);
+    let orgs = col<LibTestOrg>("orgs");
+    let idx: Index = self.query_api.index2("by_org_ts", "org_id", .Asc, "created_at_ms", .Desc);
+    let c_idx = col_indexed<LibTestItem>("items_i", [idx]);
+    let c_sub = subcol<LibTestOrg, LibTestItem>(orgs, "acme", "items");
+    let c_sub_t = subcol_typed<LibTestOrg, LibTestItem>(orgs, "acme", "items_t", "created_at_ms", "price", [idx]);
+    assert(c_idx.indexes.len() == 1 && c_sub.path == "orgs/acme/items" && c_sub_t.dec_fields_csv == "price");
+    let ek: ErrKind = classify_err("E_ODM_NOT_FOUND: x");
+    assert_eq(err_prefix(ek), "E_ODM_NOT_FOUND");
+    assert_eq(rpc_err("proc", "E_ODM_NOT_FOUND: x").status, 404);
+    assert_eq(doc_path("items", "i1"), "items/i1");
+}
+
+test "lib CRUD, query, batch writes, and transaction delegates" {
+    let db: Db = memory("test-db", "lib-ns");
+    self.memory_engine.odm_reset_memory(db);
+    let idx: Index = self.query_api.index2("by_org_ts", "org_id", .Asc, "created_at_ms", .Desc);
+    let items = col_typed<LibTestItem>("items", "created_at_ms", "price", [idx]);
+    let it1 = LibTestItem { org_id: "acme", title: "a", qty: 1, price: 2.00d, created_at_ms: 100 };
+    let it2 = LibTestItem { org_id: "acme", title: "b", qty: 3, price: 4.00d, created_at_ms: 200 };
+    let created = create<LibTestItem>(db, items, "i1", it1);
+    assert(created.is_ok());
+    let added = add<LibTestItem>(db, items, it2);
+    let added_id = match added { .Ok(d) => d.id, .Err(_) => "missing" };
+    let upserted = put<LibTestItem>(db, items, "i2", it2);
+    let tok = match upserted { .Ok(d) => d.update_token, .Err(_) => "" };
+    assert(put_cas<LibTestItem>(db, items, "i2", tok, LibTestItem { org_id: "acme", title: "b2", qty: 4, price: 4.00d, created_at_ms: 200 }).is_ok());
+    let tx_op: Transform = self.query_api.inc_int("qty", 2);
+    assert(patch<LibTestItem>(db, items, "i2", [tx_op]).is_ok());
+    match get_required<LibTestItem>(db, items, "i2") {
+        .Ok(d) => { assert_eq(d.id, "i2"); assert_eq(d.data.qty, 6); },
+        .Err(e) => { assert(false, e); },
+    }
+    assert(get<LibTestItem>(db, items, "i1").is_ok());
+    assert_eq(get_many<LibTestItem>(db, items, ["i1", "i2"]).unwrap_or(List.new<self.types.OdmDoc<LibTestItem>>()).len(), 2);
+    assert_eq(get_many_map<LibTestItem>(db, items, ["i1", "i2"]).unwrap_or(Map.new<Str, self.types.OdmDoc<LibTestItem>>()).len(), 2);
+    let f: Filter = self.query_api.eq_str("org_id", "acme");
+    let o: Order = self.query_api.desc("created_at_ms");
+    let q: Query = self.query_api.query_where([f], [o], 10);
+    assert_eq(query<LibTestItem>(db, items, q).unwrap_or(self.types.OdmPage<LibTestItem> { items: List.new<self.types.OdmDoc<LibTestItem>>(), next_cursor: .None, has_more: false }).items.len(), 3);
+    assert_eq(count<LibTestItem>(db, items, [f]).unwrap_or(0), 3);
+    assert(delete<LibTestItem>(db, items, added_id).unwrap_or(false));
+
+    let ws: List<Write> = [
+        write_create<LibTestItem>(items, "i3", it1),
+        write_put<LibTestItem>(items, "i4", it2),
+        write_transform<LibTestItem>(items, "i4", [self.query_api.inc_int("qty", 1)]),
+        write_delete<LibTestItem>(items, "i3"),
+    ];
+    assert(commit_writes(db, ws).is_ok());
+    let i4_tok = match get_required<LibTestItem>(db, items, "i4") { .Ok(d) => d.update_token, .Err(_) => "" };
+    match tx_begin(db) {
+        .Ok(tx_val) => {
+            let tx: Tx = tx_val;
+            defer { tx_cleanup(tx); }
+            assert(tx_get<LibTestItem>(tx, items, "i4").is_ok());
+            assert(tx_commit(tx, [write_put_cas<LibTestItem>(items, "i4", i4_tok, it1)]).is_ok());
+        },
+        .Err(e) => { assert(false, e); },
+    }
 }

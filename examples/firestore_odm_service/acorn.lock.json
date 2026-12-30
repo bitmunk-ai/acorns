@@ -1,7 +1,7 @@
 {
   "bm_odm": {
     "path": "../../packages/bm_odm",
-    "sha256_merkle": "c829d413c3f38bc0ab632726a4ca72aed03aaa8d9365c927efb05bfc69b495d4",
+    "sha256_merkle": "41a8f073dee1ae8b876284b7516e488dde15f1b394498beeba398d811511d228",
     "allow_uses": ["cache", "clock", "crypto", "env", "fs", "net", "rand", "secret.expose"]
   },
   "bm_web_kit": {

@@ -1,0 +1,169 @@
+module bm_odm.query_api uses {}
+
+@intent("Build a filtered and ordered bounded query without an explicit index name")
+pub fn query_where(filters: List<self.types.OdmFilter>, orders: List<self.types.OdmOrder>, page_size: Int) -> self.types.OdmQuery { return self.query_lint.odm_where(filters, orders, page_size); }
+
+@intent("Build a Convex-style index-bound query over a named composite index")
+pub fn on_index(index_name: Str, filters: List<self.types.OdmFilter>, range_dir: self.types.OdmDir, page_size: Int) -> self.types.OdmQuery { return self.query_lint.odm_on_index(index_name, filters, range_dir, page_size); }
+
+@intent("Return a copy of a query with after_cursor updated for pagination")
+pub fn with_cursor(q: self.types.OdmQuery, cursor: Option<Str>) -> self.types.OdmQuery { return self.query_lint.odm_with_cursor(q, cursor); }
+
+@intent("Construct a 2-field composite index descriptor")
+pub fn index2(name: Str, f1: Str, d1: self.types.OdmDir, f2: Str, d2: self.types.OdmDir) -> self.types.OdmIndex { return self.types.odm_index2(name, f1, d1, f2, d2); }
+
+@intent("Construct a 3-field composite index descriptor")
+pub fn index3(name: Str, f1: Str, d1: self.types.OdmDir, f2: Str, d2: self.types.OdmDir, f3: Str, d3: self.types.OdmDir) -> self.types.OdmIndex { return self.types.odm_index3(name, f1, d1, f2, d2, f3, d3); }
+
+@intent("Resolve effective sort clauses from orders, named index trailing fields, or inequality")
+pub fn effective_orders(indexes: List<self.types.OdmIndex>, q: self.types.OdmQuery) -> List<self.types.OdmOrder> { return self.query_lint.odm_effective_orders(indexes, q); }
+
+@intent("Export declared composite indexes as a firestore.indexes.json manifest string")
+pub fn export_indexes_json(collection_id: Str, indexes: List<self.types.OdmIndex>) -> Str { return self.query_lint.odm_export_indexes_json(collection_id, indexes); }
+
+@intent("Validate query fields, dialect operator rules, cursor integrity, and declared indexes")
+pub fn validate_query(db: self.types.OdmDb, col_path: Str, schema_json: Str, indexes: List<self.types.OdmIndex>, q: self.types.OdmQuery) -> Result<Unit, Str> { return self.query_lint.odm_validate_query(db, col_path, schema_json, indexes, q); }
+
+@intent("Encode sort values JSON array and tie-breaker doc_id into a v1 cursor token")
+pub fn cursor_encode(sort_vals_json: Str, doc_id: Str) -> Str { return self.query_lint.odm_cursor_encode(sort_vals_json, doc_id); }
+
+@intent("Decode a v1 cursor token back into validated JSON")
+pub fn cursor_decode(cursor: Str) -> Result<Str, Str> { return self.query_lint.odm_cursor_decode(cursor); }
+
+@intent("Build an equality filter on a Str or unit-enum field")
+pub fn eq_str(field: Str, v: Str) -> self.types.OdmFilter { return self.query_lint.odm_eq_str(field, v); }
+
+@intent("Build an equality filter on an Int field")
+pub fn eq_int(field: Str, v: Int) -> self.types.OdmFilter { return self.query_lint.odm_eq_int(field, v); }
+
+@intent("Build an equality filter on a Bool field")
+pub fn eq_bool(field: Str, v: Bool) -> self.types.OdmFilter { return self.query_lint.odm_eq_bool(field, v); }
+
+@intent("Build an equality filter on an exact Decimal field")
+pub fn eq_dec(field: Str, v: Decimal) -> self.types.OdmFilter { return self.query_lint.odm_eq_dec(field, v); }
+
+@intent("Build a not-equal filter on a Str field")
+pub fn not_eq_str(field: Str, v: Str) -> self.types.OdmFilter { return self.query_lint.odm_not_eq_str(field, v); }
+
+@intent("Build a strictly-less-than filter on an Int field")
+pub fn lt_int(field: Str, v: Int) -> self.types.OdmFilter { return self.query_lint.odm_lt_int(field, v); }
+
+@intent("Build a less-than-or-equal filter on an Int field")
+pub fn lte_int(field: Str, v: Int) -> self.types.OdmFilter { return self.query_lint.odm_lte_int(field, v); }
+
+@intent("Build a strictly-greater-than filter on an Int field")
+pub fn gt_int(field: Str, v: Int) -> self.types.OdmFilter { return self.query_lint.odm_gt_int(field, v); }
+
+@intent("Build a greater-than-or-equal filter on an Int field")
+pub fn gte_int(field: Str, v: Int) -> self.types.OdmFilter { return self.query_lint.odm_gte_int(field, v); }
+
+@intent("Build a strictly-less-than filter on an exact Decimal field")
+pub fn lt_dec(field: Str, v: Decimal) -> self.types.OdmFilter { return self.query_lint.odm_lt_dec(field, v); }
+
+@intent("Build a less-than-or-equal filter on an exact Decimal field")
+pub fn lte_dec(field: Str, v: Decimal) -> self.types.OdmFilter { return self.query_lint.odm_lte_dec(field, v); }
+
+@intent("Build a strictly-greater-than filter on an exact Decimal field")
+pub fn gt_dec(field: Str, v: Decimal) -> self.types.OdmFilter { return self.query_lint.odm_gt_dec(field, v); }
+
+@intent("Build a greater-than-or-equal filter on an exact Decimal field")
+pub fn gte_dec(field: Str, v: Decimal) -> self.types.OdmFilter { return self.query_lint.odm_gte_dec(field, v); }
+
+@intent("Build a greater-than-or-equal filter on a TimestampMs field")
+pub fn gte_time(field: Str, v: self.types.TimestampMs) -> self.types.OdmFilter { return self.query_lint.odm_gte_time(field, v); }
+
+@intent("Build a less-than-or-equal filter on a TimestampMs field")
+pub fn lte_time(field: Str, v: self.types.TimestampMs) -> self.types.OdmFilter { return self.query_lint.odm_lte_time(field, v); }
+
+@intent("Build an IN membership filter over Str values")
+pub fn in_str(field: Str, vs: List<Str>) -> self.types.OdmFilter { return self.query_lint.odm_in_str(field, vs); }
+
+@intent("Build a NOT_IN exclusion filter over Str values")
+pub fn not_in_str(field: Str, vs: List<Str>) -> self.types.OdmFilter { return self.query_lint.odm_not_in_str(field, vs); }
+
+@intent("Build an ARRAY_CONTAINS membership filter on a List<Str> field")
+pub fn array_contains_str(field: Str, v: Str) -> self.types.OdmFilter { return self.query_lint.odm_array_contains_str(field, v); }
+
+@intent("Build an ARRAY_CONTAINS_ANY filter on a List<Str> field")
+pub fn array_contains_any_str(field: Str, vs: List<Str>) -> self.types.OdmFilter { return self.query_lint.odm_array_contains_any_str(field, vs); }
+
+@intent("Build a unary IS_NULL filter matching null/None fields")
+pub fn is_null(field: Str) -> self.types.OdmFilter { return self.query_lint.odm_is_null(field); }
+
+@intent("Build a unary IS_NOT_NULL filter matching present non-null fields")
+pub fn is_not_null(field: Str) -> self.types.OdmFilter { return self.query_lint.odm_is_not_null(field); }
+
+@intent("Build an ascending sort clause")
+pub fn asc(field: Str) -> self.types.OdmOrder { return self.query_lint.odm_asc(field); }
+
+@intent("Build a descending sort clause")
+pub fn desc(field: Str) -> self.types.OdmOrder { return self.query_lint.odm_desc(field); }
+
+@intent("Build a SetStr field transform")
+pub fn set_str(field: Str, v: Str) -> self.types.OdmTransform { return self.query_lint.odm_set_str(field, v); }
+
+@intent("Build a SetInt field transform")
+pub fn set_int(field: Str, v: Int) -> self.types.OdmTransform { return self.query_lint.odm_set_int(field, v); }
+
+@intent("Build a SetDec exact Decimal field transform")
+pub fn set_dec(field: Str, v: Decimal) -> self.types.OdmTransform { return self.query_lint.odm_set_dec(field, v); }
+
+@intent("Build a SetBool field transform")
+pub fn set_bool(field: Str, v: Bool) -> self.types.OdmTransform { return self.query_lint.odm_set_bool(field, v); }
+
+@intent("Build an Unset field transform setting an optional field to null")
+pub fn unset(field: Str) -> self.types.OdmTransform { return self.query_lint.odm_unset(field); }
+
+@intent("Build an atomic integer increment field transform")
+pub fn inc_int(field: Str, delta: Int) -> self.types.OdmTransform { return self.query_lint.odm_inc_int(field, delta); }
+
+@intent("Build an atomic exact Decimal increment field transform")
+pub fn inc_dec(field: Str, delta: Decimal) -> self.types.OdmTransform { return self.query_lint.odm_inc_dec(field, delta); }
+
+@intent("Build a server REQUEST_TIME timestamp field transform")
+pub fn server_time(field: Str) -> self.types.OdmTransform { return self.query_lint.odm_server_time(field); }
+
+@intent("Build an atomic appendMissingElements array_union field transform")
+pub fn array_union_str(field: Str, items: List<Str>) -> self.types.OdmTransform { return self.query_lint.odm_array_union_str(field, items); }
+
+@intent("Build an atomic removeAllFromArray array_remove field transform")
+pub fn array_remove_str(field: Str, items: List<Str>) -> self.types.OdmTransform { return self.query_lint.odm_array_remove_str(field, items); }
+
+test "query_api wraps query builders, indexes, cursors, filters, orders, and transforms" {
+    let db = self.types.OdmDb {
+        project_id: "p", database_id: "d", backend: .Memory, dialect: .FirestoreStrict,
+        base_url: "", namespace: "qapi", strict_indexes: true, bearer_override: .None,
+    };
+    let schema = "{\"type\":\"object\",\"properties\":{\"org\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"amt\":{\"type\":\"string\"},\"qty\":{\"type\":\"integer\"},\"ok\":{\"type\":\"boolean\"},\"ts\":{\"type\":\"integer\"},\"tags\":{\"type\":\"array\"},\"note\":{\"type\":\"string\"}}}";
+    let i2 = index2("by_org_ts", "org", .Asc, "ts", .Desc);
+    let i3 = index3("by_org_status_ts", "org", .Asc, "status", .Asc, "ts", .Desc);
+    assert(i2.fields.len() == 2 && i3.fields.len() == 3);
+
+    let q_idx = on_index("by_org_status_ts", [eq_str("org", "acme"), eq_str("status", "Open")], .Desc, 10);
+    assert(validate_query(db, "items", schema, [i2, i3], q_idx).is_ok());
+    assert_eq(effective_orders([i2, i3], q_idx).len(), 1);
+    let cur = cursor_encode("[1700000000000]", "it_1");
+    assert(cursor_decode(cur).unwrap_or("").contains("it_1"));
+    assert(validate_query(db, "items", schema, [i3], with_cursor(q_idx, .Some(cur))).is_ok());
+    assert(export_indexes_json("orgs/acme/items", [i2]).contains("\"collectionGroup\":\"items\""));
+
+    let q_w = query_where([eq_str("org", "acme"), gte_time("ts", 1)], [asc("ts"), desc("org")], 5);
+    assert_eq(q_w.orders.len(), 2);
+
+    let filters = [
+        eq_int("qty", 1), eq_bool("ok", true), eq_dec("amt", 1.00d), not_eq_str("org", "x"),
+        lt_int("qty", 9), lte_int("qty", 9), gt_int("qty", 0), gte_int("qty", 0),
+        lt_dec("amt", 9.00d), lte_dec("amt", 9.00d), gt_dec("amt", 0.50d), gte_dec("amt", 0.50d),
+        lte_time("ts", 90), in_str("status", ["Open"]), not_in_str("status", ["Void"]),
+        array_contains_str("tags", "a"), array_contains_any_str("tags", ["a"]),
+        is_null("note"), is_not_null("org"),
+    ];
+    assert_eq(filters.len(), 19);
+
+    let ops = [
+        set_str("status", "Paid"), set_int("qty", 2), set_dec("amt", 2.50d), set_bool("ok", false),
+        unset("note"), inc_int("qty", 1), inc_dec("amt", 0.50d), server_time("ts"),
+        array_union_str("tags", ["vip"]), array_remove_str("tags", ["old"]),
+    ];
+    assert_eq(ops.len(), 10);
+}

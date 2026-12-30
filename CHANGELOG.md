@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Removed temporary monolithic `index.json` and `make verify-index` in favor of Go-style direct GitHub resolution (`acorn add github.com/bitmunk-ai/acorns/packages/<pkg>@<X.Y.Z>`) in Bitmunk `0.6.5`.
 
+## [bm_odm-v0.3.0] - 2026-12-30
+
+### Added
+
+- Added a backwards-compatible, non-stuttered public API to `bm_odm` `0.3.0` (`41a8f073dee1ae8b876284b7516e488dde15f1b394498beeba398d811511d228`):
+  - `src/lib.bm`: `version()`, 12 non-generic type aliases (`Db`, `Tx`, `Write`, `Query`, `Filter`, `Order`, `Transform`, `Index`, `ErrKind`, `Backend`, `Dialect`, `Dir`), and delegates for `env_auth` (`from_env`, `memory`, `memory_with_dialect`, `emulator`, `gcp_named`, `gcp_with_token`, `resolve_env_config`), `types` (`new_id`, `now_ms`, `col`, `col_indexed`, `col_typed`, `subcol`, `subcol_typed`, `err_prefix`, `classify_err`, `rpc_err`, `doc_path`), and `odm` (`get`, `get_required`, `get_many`, `get_many_map`, `create`, `add`, `put`, `put_cas`, `patch`, `delete`, `query`, `count`, `write_create`, `write_put`, `write_put_cas`, `write_transform`, `write_delete`, `commit_writes`, `tx_begin`, `tx_cleanup`, `tx_get`, `tx_commit`).
+  - `src/query_api.bm`: query, index, and cursor helpers (`query_where`, `on_index`, `with_cursor`, `index2`, `index3`, `effective_orders`, `export_indexes_json`, `validate_query`, `cursor_encode`, `cursor_decode`), filters (`eq_str`, `eq_int`, `eq_bool`, `eq_dec`, `not_eq_str`, `lt_int`, `lte_int`, `gt_int`, `gte_int`, `lt_dec`, `lte_dec`, `gt_dec`, `gte_dec`, `gte_time`, `lte_time`, `in_str`, `not_in_str`, `array_contains_str`, `array_contains_any_str`, `is_null`, `is_not_null`), orders (`asc`, `desc`), and transforms (`set_str`, `set_int`, `set_dec`, `set_bool`, `unset`, `inc_int`, `inc_dec`, `server_time`, `array_union_str`, `array_remove_str`).
+- Kept all existing `odm_*` functions and `Odm*` types intact with zero duplicate `pub` symbol names across `packages/bm_odm/src/`.
+
+### Changed
+
+- Bumped `packages/bm_odm/acorn.bm` and `odm_version()` to `0.3.0` (`bm_odm/0.3.0`) and re-locked `examples/firestore_odm_service/acorn.lock.json`.
+
 ## [bm_web_game-v0.1.0] - 2026-12-27
 
 ### Added

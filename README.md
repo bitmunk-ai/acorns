@@ -34,6 +34,25 @@ Official Acorn packages (`packages/*`) and showcase examples (`examples/*`) for 
   acorn add github.com/bitmunk-ai/acorns/packages/<package>@<X.Y.Z>
   ```
 
+## `bm_odm` `0.3.0` Quick Example
+
+Install `bm_odm` `0.3.0` (retains all legacy `odm_*` functions and `Odm*` types alongside the new non-stuttered API):
+
+```bash
+acorn add bm_odm@0.3.0
+acorn add github.com/bitmunk-ai/acorns/packages/bm_odm@0.3.0
+```
+
+```bitmunk
+let db: bm_odm.Db = bm_odm.memory("app-db", "unit_ns");
+let items = bm_odm.col<Item>("items");
+let _ = bm_odm.create<Item>(db, items, "i1", item)?;
+let q: bm_odm.Query = bm_odm.query_where([bm_odm.eq_str("org_id", "acme")], [bm_odm.desc("created_at_ms")], 20);
+let page = bm_odm.query<Item>(db, items, q)?;
+```
+
+(`query_where` avoids the reserved `where` keyword.)
+
 ## Repository Layout
 
 - `packages/<package>/` — Contains `acorn.bm`, `acorn.lock.json`, and `src/` only so deterministic SHA-256 Merkle digests remain stable. Do not place extra files inside package directories.
