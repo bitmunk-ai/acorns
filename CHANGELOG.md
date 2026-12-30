@@ -4,6 +4,12 @@ All notable changes to official Acorn packages and showcase examples in `bitmunk
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and each package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) independently with `<pkg>-v<X.Y.Z>` Git tags.
 
+## [Unreleased] - 2026-12-30
+
+### Added
+
+- Added repository-root `index.json` static GitHub package index (with pinned dependency versions such as `bm_web_kit@0.6.0` and historical `bm_web_kit` snapshots) and `make verify-index` so `acorn` can resolve official packages from GitHub when `acorns.bitmunk.ai` is unreachable.
+
 ## [bm_web_game-v0.1.0] - 2026-12-27
 
 ### Added

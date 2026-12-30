@@ -36,6 +36,7 @@ Official Acorn packages (`packages/*`) and showcase examples (`examples/*`) for 
 
 ## Repository Layout
 
+- `index.json` — Static GitHub package index used automatically by `acorn` (`>= 0.6.4`) as a fallback when `acorns.bitmunk.ai` is unreachable from restricted sandboxes or firewalls.
 - `packages/<package>/` — Contains `acorn.bm`, `acorn.lock.json`, and `src/` only so deterministic SHA-256 Merkle digests remain stable. Do not place extra files inside package directories.
 - `examples/<example>/` — Runnable showcase applications wired against local packages via `../../packages/<package>`.
 
