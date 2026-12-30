@@ -28,15 +28,14 @@ Official Acorn packages (`packages/*`) and showcase examples (`examples/*`) for 
   acorn tree
   ```
 
-- **Pin directly from a GitHub tag:** Bypass registry lookup when pinning a specific tag and subdirectory:
+- **Install directly from GitHub (Go-style, works even when `acorns.bitmunk.ai` is blocked):**
 
   ```bash
-  acorn add <package> --git https://github.com/bitmunk-ai/acorns --tag <package>-v<X.Y.Z> --subdir packages/<package>
+  acorn add github.com/bitmunk-ai/acorns/packages/<package>@<X.Y.Z>
   ```
 
 ## Repository Layout
 
-- `index.json` — Static GitHub package index used automatically by `acorn` (`>= 0.6.4`) as a fallback when `acorns.bitmunk.ai` is unreachable from restricted sandboxes or firewalls.
 - `packages/<package>/` — Contains `acorn.bm`, `acorn.lock.json`, and `src/` only so deterministic SHA-256 Merkle digests remain stable. Do not place extra files inside package directories.
 - `examples/<example>/` — Runnable showcase applications wired against local packages via `../../packages/<package>`.
 

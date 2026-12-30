@@ -6,9 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased] - 2026-12-30
 
-### Added
+### Removed
 
-- Added repository-root `index.json` static GitHub package index (with pinned dependency versions such as `bm_web_kit@0.6.0` and historical `bm_web_kit` snapshots) and `make verify-index` so `acorn` can resolve official packages from GitHub when `acorns.bitmunk.ai` is unreachable.
+- Removed temporary monolithic `index.json` and `make verify-index` in favor of Go-style direct GitHub resolution (`acorn add github.com/bitmunk-ai/acorns/packages/<pkg>@<X.Y.Z>`) in Bitmunk `0.6.5`.
 
 ## [bm_web_game-v0.1.0] - 2026-12-27
 
